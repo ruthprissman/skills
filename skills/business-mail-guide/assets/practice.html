@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>תרגול ללא חשבון | דומיין ומייל לעסק</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#faf6eb;color:#143e39;font:18px/1.55 Arial,sans-serif}
+main{width:min(880px,94%);margin:30px auto}header,nav,.bar{display:flex;align-items:center;flex-wrap:wrap;gap:10px}header,.bar{justify-content:space-between}header b{color:#8b481d}h1,h2,p{margin:0 0 12px}h1{font-size:clamp(32px,6vw,48px);line-height:1.14;margin-block-start:20px}h2{font-size:26px}button,select,input{font:inherit;padding:10px 18px;border-radius:16px;color:inherit;max-width:100%;min-height:44px}button{background:#235951;color:white;cursor:pointer;border:0}button:hover{background:#153d38}nav button:not([aria-current=step]),#reset,.back{background:#e0ece6;color:#163e38}nav{margin-block:22px 14px}nav button{flex:auto;font-size:16px;font-weight:bold}button:focus-visible,:focus-visible{outline:3px solid #a0440e;outline-offset:4px}
+section{background:white;border-radius:24px;padding:clamp(18px,4vw,34px);box-shadow:0 8px 26px #17453a0c}label{display:block;font-weight:bold;margin-block:14px 6px}select,input{border:1px solid #638881;width:100%;background:white}input[dir=ltr],code{font:17px/1.5 Consolas,monospace}code{overflow-wrap:anywhere;user-select:all}aside{background:#f2f6ed;padding:16px;border-radius:14px;margin-block:12px}bdi{overflow-wrap:anywhere}.bar{margin-top:20px}#msg{padding:12px 16px;margin-top:14px;border-radius:15px;background:#f5e5d4;color:#743715}#msg.pass{background:#d8eee3;color:#143e39}#msg:empty,[hidden]{display:none}small{display:block;margin-block-start:18px}progress{accent-color:#246559;width:100%;height:12px}footer{margin-top:18px;color:#3a5e58;font-size:16px}
+@media(max-width:530px){nav{display:grid;grid-template-columns:1fr 1fr}nav button,select{font-size:16px;padding-inline:9px}main{margin-block:14px}body{font-size:17px}}
+</style>
+<main>
+<header><b>דומיין ומייל לעסק</b><button type="button" id="reset">התחלה מחדש</button></header>
+<h1>תרגול ללא חשבון</h1><p>לדנה יש דומיין בשם <bdi>studio.example</bdi>. עזרי לה לקבל מיילים בג׳ימייל האישי ולענות בשם העסק.</p>
+<progress aria-label="שלבים שהושלמו בתרגול" max="4" value="0"></progress>
+<nav aria-label="שלבי התרגיל"><button>1 · אימות דומיין</button><button>2 · קבלת דואר</button><button>3 · העברה</button><button>4 · מענה</button></nav>
+<section>
+<div class="page">
+<h2 tabindex="-1">מה מעתיקים מזוהו?</h2>
+<p>בתרגיל הזה הספק מבקש להוסיף רשומת אימות. העתיקי את הערך לדוגמה ובחרי את השם המתאים לשורש הדומיין.</p>
+<aside><b>הנתונים לתרגול בלבד</b><br>סוג הרשומה <bdi>TXT</bdi> · שם הרשומה הוא הדומיין עצמו<br><code dir="ltr">zoho-verification=DEMO-482</code></aside>
+<label for="host">שם הרשומה</label><select id="host"><option value="">בחרי שם</option><option value="www">www</option><option value="root">@</option><option value="double">studio.example</option></select>
+<p id="preview" aria-live="polite">במסך המדומה הסיומת מתווספת אוטומטית.</p>
+<label for="type">סוג הרשומה</label><select id="type"><option>MX</option><option>TXT</option><option>CNAME</option></select>
+<label for="txt">הערך מהדוגמה בלבד</label><input dir="ltr" id="txt" spellcheck="false" autocomplete="off" maxlength="55" placeholder="zoho-verification=…">
+</div>
+<div class="page" hidden><h2 tabindex="-1">הדומיין אומת. האם כבר מקבלים דואר?</h2>
+<p>דנה גילתה שהכתובת של שותפתה עדיין מקבלת מיילים אצל הספק הישן. זוהו מציעה להחליף את רשומות הקבלה, <bdi>MX</bdi>.</p>
+<label for="mx">מה כדאי לדנה לעשות?</label><select id="mx"><option value="">בחרי פעולה</option><option value="replace">להחליף מיד את כל הרשומות</option><option value="both">להוסיף את שני הספקים יחד</option><option value="stop">לעצור ולתכנן מעבר עם השותפה והספק</option></select>
+<aside>רשומות הקבלה משפיעות על כל הכתובות בדומיין.</aside></div>
+<div class="page" hidden><h2 tabindex="-1">לאן מעבירים עותק?</h2><p>בשלב הזה נניח שהמעבר הושלם. התיבה העסקית כבר מקבלת הודעות ודנה יכולה לענות מתוכה.</p>
+<label for="way">מה יגרום להודעות העסק להגיע לג׳ימייל שלה?</label><select id="way"><option value="">בחרי כיוון</option><option value="reverse">מהג׳ימייל האישי לתיבה העסקית</option><option value="forward">מהתיבה העסקית לג׳ימייל האישי</option><option value="pop">משיכת דואר בחיבור POP חדש בג׳ימייל</option></select>
+<label for="copy">מה יקרה למקור בזמן הבדיקה?</label><select id="copy"><option value="">בחרי פעולה</option><option value="delete">יימחק מיד אחרי ההעברה</option><option value="keep">יישאר בתיבה העסקית</option></select></div>
+<div class="page" hidden><h2 tabindex="-1">איך עונים מהכתובת העסקית?</h2><p>ההודעה הגיעה לג׳ימייל. דנה מוסיפה את כתובת העסק תחת ״שליחת אימייל בשם״.</p>
+<aside>שורת הדואר היוצא בתרגיל<br><code dir="ltr">Out · smtp.studio.example · 465 · SSL</code></aside>
+<label for="port">איזה צירוף מתאים לשורה?</label><select id="port"><option value="">בחרי חיבור</option><option value="tls">587 · TLS</option><option value="ssl">465 · SSL</option><option value="bad">465 · ללא הצפנה</option></select>
+<label for="from">אחרי האישור, מה צריך להופיע בשדה ״מאת״?</label><select id="from"><option value="">בחרי כתובת</option><option value="private">הכתובת האישית של דנה</option><option value="work">hello@studio.example</option></select></div>
+<div class="bar"><button id="check">בדיקת הבחירה</button><button id="next" hidden>לשלב הבא</button></div><div id="msg" role="status"></div>
+</section>
+<footer>זהו תרגיל מדומה. אין להזין פרטים אמיתיים. התרגיל פועל במחשב שלך, אין בו שליחת הודעות או שינוי בחשבונות, וההתקדמות מתאפסת ברענון.</footer>
+</main>
+<script>
+const $=s=>document.querySelector(s),pages=[...document.querySelectorAll('.page')],tabs=[...document.querySelectorAll('nav button')],pass=new Set(),val=id=>$('#'+id).value;
+let i=0;
+function progress(){$('progress').value=pass.size}
+function message(t,good=false){$('#msg').textContent=t;$('#msg').className=good?'pass':'';$('#next').hidden=!good||pass.size===4}
+function show(n,focus=true){i=n;pages.forEach((p,j)=>{p.hidden=j!==i;tabs[j].setAttribute('aria-current',j===i?'step':'false')});message('');if(focus)pages[i].querySelector('h2').focus()}
+tabs.forEach((b,n)=>b.onclick=()=>show(n));
+function preview(){const key=val('host'),name={root:'studio.example',double:'studio.example.studio.example',www:'www.studio.example'}[key];$('#preview').textContent=name?'השם שייווצר הוא ⁦'+name+'⁩':'במסך המדומה הסיומת מתווספת אוטומטית.'}
+function error(){
+ if([...pages[i].querySelectorAll('select,input')].some(x=>!x.value))return 'נשאר שדה ריק. השלימי אותו לפני הבדיקה.';
+ if(i===0){
+ if(val('host')==='double')return 'שם הדומיין מופיע פעמיים. כאן הממשק כבר מוסיף את הסיומת. בחרי בסימון לשורש הדומיין.';
+ if(val('host')!=='root')return 'נוצר תת־דומיין במקום הדומיין הראשי. בדקי את השם שייווצר.';
+ if(val('type')!=='TXT')return 'זהו אימות בעלות. התאימי את הסוג להוראה שבראש התרגיל.';
+ if(val('txt')!=='zoho-verification=DEMO-482')return 'הערך שונה מהדוגמה. בדקי שהעתקת את כל השורה בלי רווחים נוספים.'}
+ if(i===1&&val('mx')!=='stop')return 'דואר פעיל עלול להיפגע. קודם מבררים אילו תיבות וכינויים דרושים ומתכננים את המעבר.';
+ if(i===2){if(val('way')==='pop')return 'בחיבור חדש בג׳ימייל במחשב מגדירים העברה אצל ספק התיבה.';if(val('way')!=='forward')return 'הכיוון הפוך. חשבי לאיזו תיבה מגיע המייל קודם.';if(val('copy')!=='keep')return 'בזמן הבדיקה כדאי לשמור עותק למקרה שההעברה תיכשל.'}
+ if(i===3){if(val('port')!=='ssl')return 'התאימי את מספר היציאה ואת ההצפנה לאותה שורת דואר יוצא.';if(val('from')!=='work')return 'בשדה ״מאת״ צריכה להופיע כתובת העסק כדי שהלקוחה תדע למי לענות.'}
+}
+$('#check').onclick=()=>{const reason=error();if(reason){message(reason);return}pass.add(i);progress();message(['השדות מתאימים. בחשבון אמיתי שומרים אצל מנהל הרשומות ואז חוזרים לזוהו לאימות.','נכון. אימות בעלות אינו מעביר את הדואר. בחשבון אמיתי עוצרים כאן עד שיש תוכנית מעבר.','נכון. אחרי אישור ההעברה בודקים קבלה מכתובת שלישית.','נכון. בחשבון אמיתי בודקים מה רואה המקבלת ולאן חוזרת תשובתה.'][i]+(pass.size===4?' סיימת את כל ארבעת התרגילים. לא בוצע חיבור אמיתי.':''),true)};
+$('#next').onclick=()=>{for(let j=1;j<=4;j++){let n=(i+j)%4;if(!pass.has(n)){show(n);break}}};
+for(const el of document.querySelectorAll('select,input'))el.oninput=()=>{pass.delete(i);progress();preview();message('')};
+$('#reset').onclick=()=>{for(const s of document.querySelectorAll('select'))s.selectedIndex=0;$('#txt').value='';pass.clear();progress();preview();show(0)};show(0,false)
+</script></html>

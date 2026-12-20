@@ -1,0 +1,4 @@
+interface:
+  display_name: "דומיין ומייל לעסק"
+  short_description: "ליווי בעברית בהגדרת דומיין ומייל עסקי בג׳ימייל עם Playwright"
+  default_prompt: "השתמשי ב־$business-mail-guide כדי ללוות אותי בדפדפן צעד אחר צעד, מהשלב שבו אני נמצאת ועד לקבלה ולמענה בג׳ימייל האישי."
