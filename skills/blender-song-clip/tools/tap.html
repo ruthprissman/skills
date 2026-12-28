@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>סימון זמני השורות</title>
+<style>
+:root{color-scheme:light;--ink:#22261f;--soft:#5b5f54;--line:#d6d1c3;--paper:#f7f4ed;--go:#1f6b4a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:18px/1.6 "Segoe UI",Arial,"Noto Sans Hebrew",sans-serif}
+main{max-width:760px;margin:auto;padding:36px 20px 80px}
+h1{font-size:32px;line-height:1.2;margin:0 0 6px}
+p{margin:0 0 18px;max-width:62ch}
+label{display:block;font-weight:600;margin:18px 0 6px}
+textarea,input[type=file]{width:100%;font:inherit;padding:12px;border:1px solid #8d8a7d;border-radius:8px;background:#fff;color:inherit}
+textarea{min-height:220px;resize:vertical}
+button{font:inherit;font-weight:600;min-height:48px;padding:8px 20px;border-radius:8px;border:1px solid #8d8a7d;background:#fff;color:inherit;cursor:pointer}
+button.main{background:var(--go);border-color:var(--go);color:#fff}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid #1b62c4;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}
+#tap{width:100%;min-height:150px;font-size:26px}
+#now{font-size:30px;line-height:1.35;font-weight:700;margin:14px 0 4px;min-height:1.4em}
+#next{color:var(--soft);min-height:1.6em;margin:0 0 14px}
+audio{width:100%;margin-top:14px}
+ol{padding:0;margin:20px 0;list-style:none;border-top:1px solid var(--line)}
+li{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+li span{flex:1}
+li bdi{min-width:4.6em;color:var(--soft);font-variant-numeric:tabular-nums}
+li button{min-height:44px;padding:4px 12px;font-weight:400}
+[hidden]{display:none!important}
+</style>
+<main>
+<h1>מתי מתחילה כל שורה בשיר</h1>
+<section id="setup">
+<p>מנגנים את השיר, ובתחילת כל שורה לוחצים. בסוף יוצא קובץ זמנים לסרט. הכול קורה במחשב, ושום דבר לא נשלח.</p>
+<label for="file">קובץ השיר</label>
+<input type="file" id="file" accept="audio/*,.mp3,.wav,.m4a">
+<label for="words">המילים, שורה בכל שורה</label>
+<textarea id="words" placeholder="מדביקים כאן את מילות השיר, לפי הסדר שבו הן מושרות. פזמון שחוזר נכתב שוב."></textarea>
+<div class="row"><button class="main" id="go">מתחילים</button></div>
+<p id="msg" role="alert"></p>
+</section>
+<section id="work" hidden>
+<p>לוחצים על הכפתור הגדול, או על מקש הרווח, בדיוק כשמתחילים לשיר את השורה. אם יש אחריה הפסקה ארוכה, מחזיקים עד שהשורה נגמרת.</p>
+<div id="now" aria-live="polite"></div>
+<div id="next"></div>
+<button class="main" id="tap">עכשיו</button>
+<audio id="audio" controls></audio>
+<div class="row">
+<button id="undo">ביטול השורה האחרונה</button>
+<button id="slow" aria-pressed="false">לנגן לאט</button>
+<button id="again">מההתחלה</button>
+<button class="main" id="save" disabled>שמירת הזמנים</button>
+</div>
+<ol id="list"></ol>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id),A=$('audio'),LATE=.12;
+let L=[],i=0,held=null;
+const sec=t=>`${Math.floor(t/60)}:${(t%60).toFixed(2).padStart(5,'0')}`;
+function draw(){
+  $('now').textContent=i<L.length?L[i].text:'כל השורות סומנו. אפשר להקשיב, לתקן ולשמור.';
+  $('next').textContent=i+1<L.length?'אחריה: '+L[i+1].text:'';
+  $('save').disabled=i<L.length;$('tap').disabled=i>=L.length;$('undo').disabled=!i;
+  $('list').replaceChildren(...L.slice(0,i).map((l,k)=>{
+    const li=document.createElement('li'),t=document.createElement('bdi'),s=document.createElement('span');
+    t.textContent=sec(l.start);s.textContent=l.text;li.append(t,s);
+    for(const [n,d] of [['מוקדם יותר',-.1],['מאוחר יותר',.1]]){const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-label',`${n}: ${l.text}`);b.onclick=()=>{l.start=Math.max(0,+(l.start+d).toFixed(2));draw()};li.append(b)}
+    const p=document.createElement('button');p.textContent='השמעה';p.setAttribute('aria-label','השמעה: '+l.text);p.onclick=()=>{A.currentTime=Math.max(0,l.start-.6);A.play()};li.append(p);
+    return li}));
+}
+function down(){if(i>=L.length||held!==null||A.paused)return;held=i;L[i].start=+Math.max(0,A.currentTime-LATE*A.playbackRate).toFixed(2);L[i].end=null;i++;draw()}
+function up(){if(held===null)return;const l=L[held];if(A.currentTime-l.start>.7)l.end=+(A.currentTime-LATE*A.playbackRate).toFixed(2);held=null}
+$('go').onclick=()=>{
+  const f=$('file').files[0],w=$('words').value.split('\n').map(x=>x.trim()).filter(Boolean);
+  if(!f||!w.length){$('msg').textContent=!f?'חסר קובץ של השיר.':'חסרות המילים.';return}
+  L=w.map(text=>({text,start:0,end:null}));i=0;A.src=URL.createObjectURL(f);$('setup').hidden=true;$('work').hidden=false;draw();A.play();$('tap').focus()};
+$('tap').addEventListener('pointerdown',down);addEventListener('pointerup',up);addEventListener('pointercancel',up);
+addEventListener('keydown',e=>{if(e.code==='Space'&&!$('work').hidden&&(e.target===$('tap')||e.target===document.body)){e.preventDefault();if(!e.repeat)down()}});
+addEventListener('keyup',e=>{if(e.code==='Space')up()});
+$('undo').onclick=()=>{i=Math.max(0,i-1);held=null;A.currentTime=Math.max(0,(i?L[i-1].start:0));draw();$('tap').focus()};
+$('again').onclick=()=>{i=0;held=null;A.currentTime=0;A.play();draw();$('tap').focus()};
+$('slow').onclick=()=>{const s=A.playbackRate===1;A.playbackRate=s?.75:1;$('slow').setAttribute('aria-pressed',s);$('slow').textContent=s?'לנגן במהירות רגילה':'לנגן לאט'};
+$('save').onclick=()=>{
+  // בלי סוף מסומן: השורה נגמרת לפי האורך שלה, ולכל המאוחר רגע לפני הבאה
+  const lines=L.map((l,k)=>{const n=k+1<L.length?L[k+1].start:A.duration||l.start+5,g=l.start+Math.max(1.4,l.text.length*.16);return{text:l.text,start:l.start,end:+Math.min(l.end||g,n-.05).toFixed(2)}});
+  const bad=lines.find((l,k)=>k&&l.start<=lines[k-1].start);
+  if(bad){$('now').textContent='השורה הזאת מסומנת לפני הקודמת: '+bad.text;return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({lines},null,2)],{type:'application/json'}));a.download='times.json';a.click();
+  $('now').textContent='נשמר: times.json, בתיקיית ההורדות.'};
+</script>
+</html>

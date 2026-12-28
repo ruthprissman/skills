@@ -1,0 +1,10 @@
+{
+  "title": "כדור פורח קטן",
+  "fps": 24,
+  "size": [1920, 1080],
+  "engine": "EEVEE",
+  "samples": 16,
+  "song": "song/song.wav",
+  "times": "times.json",
+  "length": 11.0
+}
