@@ -43,6 +43,15 @@
       "skills": [
         "./skills/exam-practice"
       ]
+    },
+    {
+      "name": "blender-song-clip",
+      "description": "מלווה ביצירת קליפ מונפש לשיר ב־Blender, מהרעיון ועד קובץ וידאו: בדיקת המחשב, התקנה, סטוריבורד, טיוטה ורינדור. עובד ב־Claude למחשב, בלשונית Code.",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/blender-song-clip"
+      ]
     }
   ]
 }
