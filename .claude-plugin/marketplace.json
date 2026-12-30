@@ -52,6 +52,15 @@
       "skills": [
         "./skills/blender-song-clip"
       ]
+    },
+    {
+      "name": "clean-computer",
+      "description": "עוזר כשהמחשב איטי או כשהדיסק מתמלא: מראה מה תופס מקום, ורק אחרי אישור סוגר שיחות ישנות של Claude ושרתים שנשכחו, ומוחק קבצים זמניים ישנים. עובד ב־Windows, ב־Claude למחשב, בלשונית Code.",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/clean-computer"
+      ]
     }
   ]
 }
