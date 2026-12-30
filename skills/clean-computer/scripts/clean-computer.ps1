@@ -112,10 +112,10 @@ if ($Disk -or $DeleteTemp.Count -or $Show) {
   if ($rootOk) {
     $TempRoot = (Get-Item -LiteralPath $TempRoot -Force).FullName.TrimEnd('\')
     foreach ($g in Get-ChildItem -LiteralPath $TempRoot -Directory -Force) {
-      if (($g.Attributes -band [IO.FileAttributes]::ReparsePoint) -or $g.Name -notmatch '^[A-Za-z0-9_-]+$') { continue }
+      if (($g.Attributes -band [IO.FileAttributes]::ReparsePoint) -or $g.Name -cnotmatch '^[A-Za-z0-9_-]+$') { continue }
       foreach ($d in Get-ChildItem -LiteralPath $g.FullName -Directory -Force) {
         if ($d.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }
-        $okName = if ($g.Name -eq 's') { $d.Name -match '^\d{6,}$' } else { $d.Name -match '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' }
+        $okName = if ($g.Name -eq 's') { $d.Name -cmatch '^[0-9]{6,}$' } else { $d.Name -cmatch '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' }
         if ($okName -and (Test-Path -LiteralPath (Join-Path $d.FullName 'scratchpad'))) { $temp += $d }
       }
     }
@@ -124,7 +124,7 @@ if ($Disk -or $DeleteTemp.Count -or $Show) {
   # the conversation mentions the folder, or the folder was created when the conversation began.
   $open = @{}; $cantTell = 0
   if ($env:CLAUDE_CODE_SESSION_ID) { $open[$env:CLAUDE_CODE_SESSION_ID] = $true }
-  $live = @{}; foreach ($p in Get-Process claude) { $live[[int]$p.Id] = $true }
+  $live = @{}; foreach ($p in Get-Process) { $live[[int]$p.Id] = $true }
   foreach ($r in Get-Records | Where-Object { $live.ContainsKey([int]$_.pid) }) {
     $open["$($r.sessionId)"] = $true
     $t = Get-TranscriptPath $r
@@ -138,8 +138,8 @@ if ($Disk -or $DeleteTemp.Count -or $Show) {
   function Rel($path) { $x = $path.Substring($TempRoot.Length + 1); if ($x -like 's\*') { $x.Substring(2) } else { $x -replace '\\', '/' } }
 
   if ($Show) {
-    $d = @($temp | Where-Object { (Rel $_.FullName) -eq $Show })
-    if ($d.Count -eq 1) { Start-Process explorer.exe -ArgumentList "`"$($d[0].FullName)\scratchpad`""; '== opened in File Explorer. Nothing was changed' } else { '== no such temp folder' }
+    $d = @($temp | Where-Object { (Rel $_.FullName) -ceq $Show })
+    if ($d.Count -eq 1) { Start-Process explorer.exe -ArgumentList "`"$($d[0].FullName)`""; '== opened in File Explorer. Nothing was changed' } else { '== no such temp folder' }
     exit 0
   }
   $nOpen = @($temp | Where-Object { $open.ContainsKey($_.Name) }).Count
@@ -199,7 +199,7 @@ if ($Disk -or $DeleteTemp.Count -or $Show) {
       if ($plain.Count -and (KeyA ($n -split '-')[1] ($n -split '-')[2]) -eq $n) { $pick += $plain } else { $refused += "group A changed since the report, run -Disk again" }
       continue
     }
-    $m = @($old | Where-Object { $_.Job.Label -eq $n })
+    $m = @($old | Where-Object { $_.Job.Label -ceq $n })
     if ($m.Count) { $pick += $m } else { $refused += $n }
   }
   $pick = @($pick | Sort-Object { $_.Job.Path } -Unique)
@@ -224,6 +224,8 @@ if ($Disk -or $DeleteTemp.Count -or $Show) {
     $p = [IO.Path]::GetFullPath($x.Job.Path)
     if (-not $p.StartsWith($TempRoot + '\', [StringComparison]::OrdinalIgnoreCase)) { $failed += $x.Job.Label; continue }
     if (@($TempRoot, (Split-Path $p), $p | Where-Object { [IO.File]::GetAttributes($_) -band [IO.FileAttributes]::ReparsePoint }).Count) { $failed += $x.Job.Label; continue }
+    $again = & $walker $p $limit (Get-Date).AddSeconds(60) | Select-Object -Last 1
+    if (-not $again -or $again.Recent -or $again.Partial -or $again.Wanted -ne $x.R.Wanted) { $refused += "$($x.Job.Label) (changed since the report)"; continue }
     Remove-Tree $p
     if (Test-Path -LiteralPath $p) { $failed += $x.Job.Label } else { $ok++; $freed += $x.R.Bytes }
   }
@@ -254,10 +256,13 @@ function Snap {
 $m0 = Mem
 $s1 = Snap; $clock = [Diagnostics.Stopwatch]::StartNew()
 $cut = $now.AddHours(-$IdleHours)
-$all = @(Get-CimInstance Win32_Process)
-$byId = @{}; foreach ($p in $all) { $byId[[int]$p.ProcessId] = $p }
-$kids = @{}
-foreach ($p in $all) { $pp = [int]$p.ParentProcessId; if (-not $kids.ContainsKey($pp)) { $kids[$pp] = New-Object System.Collections.ArrayList }; [void]$kids[$pp].Add($p) }
+function Read-Processes {
+  $script:all = @(Get-CimInstance Win32_Process)
+  $script:byId = @{}; foreach ($p in $all) { $byId[[int]$p.ProcessId] = $p }
+  $script:kids = @{}
+  foreach ($p in $all) { $pp = [int]$p.ParentProcessId; if (-not $kids.ContainsKey($pp)) { $kids[$pp] = New-Object System.Collections.ArrayList }; [void]$kids[$pp].Add($p) }
+}
+Read-Processes
 
 # real descendants only: a child is created after its parent (process numbers get reused)
 function Get-Desc($root) {
@@ -321,14 +326,19 @@ $items = @(); $kept = New-Object System.Collections.ArrayList; $unknown = 0
 function Keep($text) { [void]$kept.Add("  keep  $text") }
 
 # who listens on which port, and who is connected to it
-$listen = @{}; $links = @(); $portOwner = @{}
-foreach ($t in Get-NetTCPConnection -State Listen, Established) {
-  $o = [int]$t.OwningProcess; $lp = [int]$t.LocalPort
-  if ("$($t.State)" -eq 'Listen') { if (-not $listen.ContainsKey($o)) { $listen[$o] = @() }; $listen[$o] += $lp }
-  else { $links += [pscustomobject]@{ Owner = $o; Local = $lp; Remote = [int]$t.RemotePort }; $portOwner["$lp-$($t.RemotePort)"] = $o }
+function Read-Connections {
+  $script:listen = @{}; $script:links = @(); $script:portOwner = @{}
+  foreach ($t in Get-NetTCPConnection -State Listen, Established) {
+    $o = [int]$t.OwningProcess; $lp = [int]$t.LocalPort
+    if ("$($t.State)" -eq 'Listen') { if (-not $listen.ContainsKey($o)) { $listen[$o] = @() }; $listen[$o] += $lp }
+    else { $script:links += [pscustomobject]@{ Owner = $o; Local = $lp; Remote = [int]$t.RemotePort }; $portOwner["$lp-$($t.RemotePort)"] = $o }
+  }
+  $script:netOk = $listen.Count -gt 0  # Windows itself always listens on some port
 }
+Read-Connections
 function Get-Ports($tree) { @($tree | ForEach-Object { $listen[[int]$_.ProcessId] } | Where-Object { $_ } | Sort-Object -Unique) }
 function In-Use($tree) {
+  if (-not $netOk) { return $true }  # can't tell, so it stays
   $ids = @{}; foreach ($p in $tree) { $ids[[int]$p.ProcessId] = $true }
   foreach ($c in $links) {
     if (-not $ids.ContainsKey($c.Owner) -or -not $listen.ContainsKey($c.Owner) -or $listen[$c.Owner] -notcontains $c.Local) { continue }
@@ -341,7 +351,7 @@ $serverRe = '[\\/]vite[\\/]|[\\/]next[\\/]dist[\\/]|webpack-dev-server|react-scr
 
 # 1. conversations nobody has written in for $IdleHours hours
 $records = @{}; foreach ($r in Get-Records) { $records[[int]$r.pid] = $r }
-$claudes = @($all | Where-Object { $_.Name -eq 'claude.exe' })
+$claudes = @($all | Where-Object { $_.Name -eq 'claude.exe' -or $records.ContainsKey([int]$_.ProcessId) })
 $conv = @{}
 foreach ($c in $claudes) {
   $id = [int]$c.ProcessId; $r = $records[$id]
@@ -391,7 +401,10 @@ foreach ($o in $all | Where-Object { $_.CreationDate -lt $cut -and -not $owned.C
   $isTest = $o.Name -like 'chrome*' -and "$($o.CommandLine)" -match $testRe
   $isMcp = $o.Name -notlike 'chrome*' -and "$($o.CommandLine)" -match $mcpRe
   if (-not ($isTest -or $isMcp) -or (Has-LiveParent $o)) { continue }
-  $items += [pscustomobject]@{ Kind = 'leftover'; P = $o; Label = "$(if ($isTest) { 'test browser' } else { 'helper program' }) whose starter is already closed, probably from an old conversation, since $($o.CreationDate.ToString('dd.MM HH:mm'))"; Tree = @($o) + @(Get-Desc $o) }
+  $tree = @($o) + @(Get-Desc $o)
+  $label = "$(if ($isTest) { 'test browser' } else { 'helper program' }) whose starter is already closed, probably from an old conversation, since $($o.CreationDate.ToString('dd.MM HH:mm'))"
+  if (In-Use $tree) { Keep "$label : something is connected to it now"; continue }
+  $items += [pscustomobject]@{ Kind = 'leftover'; P = $o; Label = $label; Tree = $tree }
 }
 
 # working right now? processor time over a few seconds
@@ -423,6 +436,7 @@ if (-not $Close.Count) {
   "== can close (conversations: no message for $IdleHours+ hours)"
   foreach ($i in $go) { '  {0}  {1,5:N0} MB  {2}: {3}' -f $i.Key, $i.MB, $i.Kind, $i.Label }
   '  total: {0} items, about {1:N1} GB' -f $go.Count, (($go | Measure-Object MB -Sum).Sum / 1024)
+  if (-not $netOk) { "  the connections could not be read, so it is not clear what is in use" }
   '== stays open'
   if ($kept.Count) { $kept } else { '  (none)' }
   if ($unknown) { "  $unknown Claude processes have no record, so they stay open" }
@@ -441,6 +455,10 @@ foreach ($k in $Close) {
     $last = if ($r2) { Last-Message $r2 }
     if (-not $last -or "$($r2.sessionId)" -ne "$($i.R.sessionId)" -or "$($r2.status)" -ne 'idle' -or $last -gt $cut) { "  skipped $k : in use again"; continue }
   }
+  Read-Processes; Read-Connections
+  $known = @{}; foreach ($q in $i.Tree) { $known[[int]$q.ProcessId] = $true }
+  $tree = @($i.P) + @(Get-Desc $i.P)
+  if (@($tree | Where-Object { -not $known.ContainsKey([int]$_.ProcessId) }).Count -or (In-Use $tree)) { "  skipped $k : in use again"; continue }
   $null = & "$env:SystemRoot\System32\taskkill.exe" /PID ([int]$i.P.ProcessId) /T /F 2>&1
   Start-Sleep -Milliseconds 300
   if (Get-Process -Id ([int]$i.P.ProcessId)) { "  could not close: $($i.Label)" } else { $closed++; "  closed $($i.Kind): $($i.Label)" }
